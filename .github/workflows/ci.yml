@@ -55,10 +55,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install clang tools
+      - name: Install deps
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang-format clang-tidy
+          sudo apt-get install -y clang-format clang-tidy sqlite3 libsqlite3-dev
       - name: Clang-Format Check
         run: |
           bash -lc 'if git ls-files "desktop/**/*.{h,hpp,hh,hxx,c,cc,cpp,cxx}" | xargs -r clang-format -style=file -i && git diff --exit-code; then echo OK; else echo "Run clang-format" && exit 1; fi'
@@ -66,11 +66,13 @@ jobs:
         run: |
           cmake -S desktop -B desktop/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
           cmake --build desktop/build --config Release
+      - name: Tests
+        run: ctest --test-dir desktop/build --output-on-failure | cat
       - name: Run placeholder
         run: ./desktop/build/desktop || true
       - name: Clang-Tidy
         run: |
-          clang-tidy desktop/src/main.cpp -p desktop/build || true
+          clang-tidy desktop/src/project_package.cpp -p desktop/build || true
 
   web:
     runs-on: ubuntu-latest
