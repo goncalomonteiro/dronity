@@ -1,0 +1,71 @@
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS meta (
+  key TEXT PRIMARY KEY,
+  value TEXT
+);
+
+CREATE TABLE IF NOT EXISTS projects (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  name TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS scenes (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS tracks (
+  id INTEGER PRIMARY KEY,
+  scene_id INTEGER NOT NULL REFERENCES scenes(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS keyframes (
+  id INTEGER PRIMARY KEY,
+  track_id INTEGER NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
+  t_ms INTEGER NOT NULL,
+  value REAL NOT NULL,
+  interp TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS curves (
+  id INTEGER PRIMARY KEY,
+  track_id INTEGER NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
+  data BLOB
+);
+
+CREATE TABLE IF NOT EXISTS assets (
+  id INTEGER PRIMARY KEY,
+  uri TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  hash TEXT
+);
+
+CREATE TABLE IF NOT EXISTS revisions (
+  id INTEGER PRIMARY KEY,
+  ts INTEGER NOT NULL,
+  label TEXT,
+  payload BLOB
+);
+
+CREATE TABLE IF NOT EXISTS jobs (
+  id INTEGER PRIMARY KEY,
+  kind TEXT NOT NULL,
+  status TEXT NOT NULL,
+  params BLOB,
+  result BLOB
+);
+
+CREATE TABLE IF NOT EXISTS events (
+  id INTEGER PRIMARY KEY,
+  ts INTEGER NOT NULL,
+  level TEXT NOT NULL,
+  message TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_tracks_scene_id ON tracks(scene_id);
+CREATE INDEX IF NOT EXISTS idx_keyframes_track_id_t ON keyframes(track_id, t_ms);
+
+INSERT OR REPLACE INTO meta(key, value) VALUES ('schema_version', '1');
