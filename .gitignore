@@ -1,0 +1,42 @@
+# General
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+*.swp
+*.swo
+
+# Node
+node_modules/
+web/node_modules/
+web/dist/
+web/.vite/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.env
+backend/.pytest_cache/
+backend/.ruff_cache/
+
+# CMake / Build artifacts
+build/
+engine/build/
+desktop/build/
+CMakeFiles/
+CMakeCache.txt
+*.vcxproj*
+*.sln
+
+# Coverage / Reports
+coverage/
+*.coverage
+coverage.xml
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+*.orig

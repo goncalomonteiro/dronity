@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install fastapi uvicorn[standard] pydantic pytest ruff black pip-audit
+      - name: Lint (ruff)
+        working-directory: backend
+        run: ruff check .
+      - name: Format check (black)
+        working-directory: backend
+        run: black --check .
+      - name: Tests
+        working-directory: backend
+        run: pytest -q | cat
+      - name: Security scan (pip-audit)
+        continue-on-error: true
+        run: pip-audit -n || true
+
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-format clang-tidy
+      - name: Clang-Format Check
+        run: |
+          bash -lc 'if git ls-files "engine/**/*.{h,hpp,hh,hxx,c,cc,cpp,cxx}" | xargs -r clang-format -style=file -i && git diff --exit-code; then echo OK; else echo "Run clang-format" && exit 1; fi'
+      - name: Configure & Build
+        run: |
+          cmake -S engine -B engine/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          cmake --build engine/build --config Release
+      - name: Tests
+        run: ctest --test-dir engine/build --output-on-failure | cat
+      - name: Clang-Tidy
+        run: |
+          clang-tidy engine/src/curve.cpp -p engine/build || true
+
+  desktop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-format clang-tidy
+      - name: Clang-Format Check
+        run: |
+          bash -lc 'if git ls-files "desktop/**/*.{h,hpp,hh,hxx,c,cc,cpp,cxx}" | xargs -r clang-format -style=file -i && git diff --exit-code; then echo OK; else echo "Run clang-format" && exit 1; fi'
+      - name: Configure & Build
+        run: |
+          cmake -S desktop -B desktop/build -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          cmake --build desktop/build --config Release
+      - name: Run placeholder
+        run: ./desktop/build/desktop || true
+      - name: Clang-Tidy
+        run: |
+          clang-tidy desktop/src/main.cpp -p desktop/build || true
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+          cache-dependency-path: web/pnpm-lock.yaml
+      - name: Install deps
+        working-directory: web
+        run: |
+          pnpm install --frozen-lockfile=false
+      - name: Lint
+        working-directory: web
+        run: pnpm lint || true
+      - name: Prettier check
+        working-directory: web
+        run: pnpm prettier --check .
+      - name: Test
+        working-directory: web
+        run: pnpm test
+      - name: Security scan (pnpm audit)
+        continue-on-error: true
+        working-directory: web
+        run: pnpm audit --audit-level=high || true
